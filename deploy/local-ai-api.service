@@ -1,0 +1,33 @@
+[Unit]
+Description=Local AI CRUD API
+After=network.target
+
+[Service]
+Type=simple
+User=logesh
+WorkingDirectory=/home/logesh/local-ai-api
+Environment=DATABASE_URL=sqlite:////var/lib/local-ai-api/local_ai_api.db
+Environment=OLLAMA_URL=http://127.0.0.1:11434
+Environment=MODEL_NAME=llama3.2:3b
+Environment=TIMEOUT=120
+StateDirectory=local-ai-api
+StateDirectoryMode=0700
+ExecStart=/home/logesh/local-ai-api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

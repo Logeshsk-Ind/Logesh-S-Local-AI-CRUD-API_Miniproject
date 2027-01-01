@@ -56,6 +56,27 @@ def test_record_crud_and_utc_timestamps(api: tuple[TestClient, sessionmaker]) ->
     assert client.get(f"/records/{record_id}").status_code == 404
 
 
+def test_health_and_notes_aliases_share_record_storage(
+    api: tuple[TestClient, sessionmaker],
+) -> None:
+    client, _ = api
+    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/notes").json() == []
+
+    created = client.post("/notes", json={"title": "Guide note", "content": "Shared storage"})
+    assert created.status_code == 201
+    record_id = created.json()["id"]
+    assert client.get(f"/records/{record_id}").json()["content"] == "Shared storage"
+
+    replaced = client.put(
+        f"/notes/{record_id}", json={"title": "Updated note", "content": "Same database"}
+    )
+    assert replaced.status_code == 200
+    assert client.get("/records").json()[0]["title"] == "Updated note"
+    assert client.delete(f"/notes/{record_id}").status_code == 204
+    assert client.get(f"/records/{record_id}").status_code == 404
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -98,6 +119,7 @@ def test_ai_ask_saves_successful_answer(
     api: tuple[TestClient, sessionmaker], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client, session_factory = api
+    assert client.get("/ai/history").json() == []
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert str(request.url) == "http://127.0.0.1:11434/api/generate"
@@ -117,6 +139,9 @@ def test_ai_ask_saves_successful_answer(
     assert result["model"] == "llama3.2:3b"
     assert datetime.fromisoformat(result["created_at"]).utcoffset() == timedelta(0)
     assert history_count(session_factory) == 1
+    history = client.get("/ai/history")
+    assert history.status_code == 200
+    assert history.json() == [result]
 
 
 def test_ai_timeout_returns_504_without_saving_history(

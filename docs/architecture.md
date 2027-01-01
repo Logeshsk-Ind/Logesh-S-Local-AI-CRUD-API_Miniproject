@@ -24,6 +24,10 @@ flowchart LR
 - `app/ai.py`: asynchronous Ollama request and failure translation.
 - `tests/test_api.py`: endpoint behavior using a temporary SQLite database and a mocked HTTP transport.
 
+## Guide-compatible endpoints
+
+`/notes` and the original `/records` routes are aliases implemented by the same FastAPI handlers and share the same `records` table. `/health` provides a lightweight liveness response. `/ai/history` reads successful saved interactions from `ai_history` in insertion order.
+
 ## Request flows
 
 ### Record write

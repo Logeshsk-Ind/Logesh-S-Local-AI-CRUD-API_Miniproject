@@ -2,17 +2,25 @@
 
 Base URL for the documented local run: `http://127.0.0.1:8000`.
 
-## Records
+## Health
 
-### `GET /records`
+### `GET /health`
+
+Returns `200 {"status":"ok"}` while the application process is serving requests.
+
+## Notes and records
+
+The student-guide `/notes` paths and the original `/records` paths are aliases to the same table and behavior. Both route families accept and return the same JSON.
+
+### `GET /notes` and `GET /records`
 
 Returns an array of records ordered by ID. Empty storage returns `200 []`.
 
-### `GET /records/{id}`
+### `GET /notes/{id}` and `GET /records/{id}`
 
 Returns one record (`200`) or `404 {"detail":"Record not found."}`.
 
-### `POST /records`
+### `POST /notes` and `POST /records`
 
 Request:
 
@@ -22,17 +30,17 @@ Request:
 
 Returns `201` with the record fields: `id`, `title`, `content`, `created_at`, and `updated_at`.
 
-### `PUT /records/{id}`
+### `PUT /notes/{id}` and `PUT /records/{id}`
 
 Replaces both `title` and `content` using the same JSON shape as create. Returns `200` with the updated record, or 404 if absent.
 
-### `DELETE /records/{id}`
+### `DELETE /notes/{id}` and `DELETE /records/{id}`
 
 Returns `204` with no body, or 404 if absent.
 
 Titles are 1–200 characters; content is 1–5,000 characters. Whitespace-only values are rejected. Invalid bodies return 422.
 
-## AI
+## AI question and history
 
 ### `POST /ai/ask`
 
@@ -64,3 +72,21 @@ The sample answer and timestamp are illustrative; generated text and IDs vary. Q
 | 504 | Ollama request timed out |
 
 Failed answers are not written to `ai_history`.
+
+### `GET /ai/history`
+
+Returns successful AI interactions from `ai_history`, ordered by insertion ID:
+
+```json
+[
+  {
+    "id": 1,
+    "question": "Summarize my project notes",
+    "answer": "Generated text from the configured local model.",
+    "model": "llama3.2:3b",
+    "created_at": "2026-01-01T00:00:00+00:00"
+  }
+]
+```
+
+The list is empty (`200 []`) before a successful AI answer has been saved. Entries are only added after Ollama returns a non-empty answer.

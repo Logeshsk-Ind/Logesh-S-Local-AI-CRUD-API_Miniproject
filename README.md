@@ -2,6 +2,14 @@
 
 A small, local-only notes API backed by SQLite. It supports CRUD operations and can send a question to a locally running Ollama model. It has no login system, cloud AI calls, or Docker setup.
 
+**Project owner:** Logeshsk-Ind
+
+**Model:** Ollama `llama3.2:3b`, selected to meet the local-only/no-cloud requirement while using the installed 3B model. Its presence and a real response were verified in the documented WSL environment; generated answers vary.
+
+## Project challenge and resolution
+
+The first WSL shell inherited `/mnt/c/windows/system32` as its working directory. Relative project files were therefore missing and venv creation failed; using system Python also triggered Ubuntu's externally-managed-environment protection. The fix was to `cd "$HOME"`, copy the source into `~/local-ai-api`, create and activate that directory's Linux `.venv`, and install dependencies through `python -m pip` inside the venv. The exact shell-specific steps are in [the deployment guide](docs/deployment.md).
+
 ## Requirements
 
 - Python 3.12 or newer
@@ -88,14 +96,28 @@ The API reads `.env` at startup and environment variables take precedence.
 
 | Method | Path | Success | Description |
 |---|---|---:|---|
-| `GET` | `/records` | 200 | List records |
-| `GET` | `/records/{id}` | 200 | Get one record; 404 if missing |
-| `POST` | `/records` | 201 | Create a record |
-| `PUT` | `/records/{id}` | 200 | Replace a record; 404 if missing |
-| `DELETE` | `/records/{id}` | 204 | Delete a record; 404 if missing |
+| `GET` | `/health` | 200 | Liveness response |
+| `GET` | `/notes` or `/records` | 200 | List records |
+| `GET` | `/notes/{id}` or `/records/{id}` | 200 | Get one record; 404 if missing |
+| `POST` | `/notes` or `/records` | 201 | Create a record |
+| `PUT` | `/notes/{id}` or `/records/{id}` | 200 | Replace a record; 404 if missing |
+| `DELETE` | `/notes/{id}` or `/records/{id}` | 204 | Delete a record; 404 if missing |
 | `POST` | `/ai/ask` | 200 | Ask the local model; 422 for invalid input, 503 if unavailable, 504 on timeout |
+| `GET` | `/ai/history` | 200 | List successful saved questions and answers |
 
 Record titles must contain 1–200 non-blank characters and content 1–5,000. Questions must contain 1–2,000 non-blank characters. Timestamps are UTC. See [the API specification](docs/api-spec.md) for request and response examples.
+
+## Student guide evidence checklist
+
+The guide requests these five genuine runtime screenshots. They are **not included yet**; no screenshots are linked or represented as captured evidence. No screenshot files were present in the checkout, and Ollama's API was unreachable during this pass, so the live model/AI-history screenshots could not be captured. Capture them in the student's Ubuntu/WSL environment, then add them under `screenshots/`:
+
+1. `01-model-list-and-response.png`: terminal output from `ollama list` showing `llama3.2:3b`, plus a real `ollama run llama3.2:3b ...` response.
+2. `02-notes-crud.png`: `/docs` with a successful `/notes` create/read or update response.
+3. `03-ai-history.png`: a live `/ai/ask` success and `/ai/history` response containing that same question and answer.
+4. `04-service-restart.png`: `systemctl status` after restart, showing enabled/active and the new MainPID.
+5. `05-service-journal.png`: `journalctl -u local-ai-api` showing API requests and the SIGKILL/automatic restart entries.
+
+Do not use mocked test output as live screenshots. Follow [the demo guide](docs/demo.md) for the matching endpoints and [the deployment guide](docs/deployment.md) for shell-specific commands.
 
 ## Tests (Windows PowerShell)
 

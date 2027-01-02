@@ -1,10 +1,13 @@
 # Local AI CRUD API
 
-A small, local-only notes API backed by SQLite. It supports CRUD operations and can send a question to a locally running Ollama model. It has no login system, cloud AI calls, or Docker setup.
+Local AI CRUD API stores notes in SQLite and exposes a FastAPI service for note operations and questions to a locally running Ollama model.
+It keeps inference local, uses no cloud AI, and does not include login or Docker.
+
+**Project name:** Local AI CRUD API
 
 **Project owner:** Logeshsk-Ind
 
-**Model:** Ollama `llama3.2:3b`, selected to meet the local-only/no-cloud requirement while using the installed 3B model. Its presence and a real response were verified in the documented WSL environment; generated answers vary.
+**Model:** Ollama `llama3.2:3b`. It was selected to meet the local-only/no-cloud requirement and because the 3B model was already installed in the verified WSL environment. A real response was verified there; generated answers vary.
 
 ## Project challenge and resolution
 
@@ -15,6 +18,7 @@ The first WSL shell inherited `/mnt/c/windows/system32` as its working directory
 - Python 3.12 or newer
 - Ollama running locally with `llama3.2:3b` available for `/ai/ask`
 - Windows, Linux, or WSL for local development; systemd service instructions target Ubuntu/WSL
+- Python dependencies are installed directly in the virtual environment; this repository does not currently include a `requirements.txt`.
 
 ## Native Windows setup (Windows PowerShell)
 
@@ -23,7 +27,7 @@ Run this block in **Windows PowerShell**, from any starting directory. It explic
 ```powershell
 Set-Location 'E:\Python with AI mini project'
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
-.\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+.\.venv\Scripts\python.exe -m pip install fastapi "uvicorn[standard]" sqlalchemy pydantic httpx python-dotenv pytest
 if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
@@ -50,7 +54,7 @@ mkdir -p "$DEST"
 for entry in app tests docs deploy; do
   if [ ! -e "$DEST/$entry" ]; then cp -r "$SOURCE/$entry" "$DEST/"; fi
 done
-for entry in requirements.txt README.md .env.example .gitignore; do
+for entry in README.md service.md .env.example .gitignore; do
   if [ ! -e "$DEST/$entry" ]; then cp "$SOURCE/$entry" "$DEST/"; fi
 done
 cd "$HOME/local-ai-api"
@@ -65,7 +69,7 @@ Still in Ubuntu bash, prepare and run the Linux environment:
 cd "$HOME/local-ai-api"
 if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install fastapi 'uvicorn[standard]' sqlalchemy pydantic httpx python-dotenv pytest
 test -e .env || cp .env.example .env
 python -m pytest -q
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
@@ -109,15 +113,17 @@ Record titles must contain 1–200 non-blank characters and content 1–5,000. Q
 
 ## Student guide evidence checklist
 
-The guide requests these five genuine runtime screenshots. Screenshot 2 is included: it shows the actual Swagger UI `POST /notes` request and HTTP 201 response from the updated application running locally on port 8001. This is a temporary local API run, not the older application currently installed under WSL systemd. The other screenshots are still pending:
+The guide asks for five genuine runtime screenshots. The files below are present, but screenshots 1 and 3 do not yet satisfy their evidence requirements and are marked for replacement. Do not treat those images as completed evidence, use mocked test output, or edit screenshots to invent runtime results.
 
-1. `01-model-list-and-response.png`: terminal output from `ollama list` showing `llama3.2:3b`, plus a real `ollama run llama3.2:3b ...` response.
-2. [`02-notes-crud.png`](screenshots/02-notes-crud.png): `/docs` with a successful `/notes` create response.
-3. `03-ai-history.png`: a live `/ai/ask` success and `/ai/history` response containing that same question and answer.
-4. `04-service-restart.png`: `systemctl status` after restart, showing enabled/active and the new MainPID.
-5. `05-service-journal.png`: `journalctl -u local-ai-api` showing API requests and the SIGKILL/automatic restart entries.
+| # | Evidence file | Status |
+|---|---|---|
+| 1 | [`screenshots/01-model-list-and-response.png`](screenshots/01-model-list-and-response.png) | **Awaiting user replacement.** The current image shows service status and AI history; it does not show `ollama list` with `llama3.2:3b` and a real `ollama run llama3.2:3b ...` response. |
+| 2 | [`screenshots/02-notes-crud.png`](screenshots/02-notes-crud.png) | **Captured.** Swagger UI shows a real `POST /notes` response with HTTP 201. |
+| 3 | [`screenshots/03-ai-history.png`](screenshots/03-ai-history.png) | **Awaiting user replacement.** The current image shows a live HTTP 200 `/ai/ask`, but not the matching `/ai/history` entry; its displayed answer does not demonstrate a useful response to the question. |
+| 4 | [`screenshots/04-service-restart.png`](screenshots/04-service-restart.png) | **Captured.** Shows the service enabled and active after SIGKILL, with a new MainPID and `NRestarts=1`. |
+| 5 | [`screenshots/05-service-journal.png`](screenshots/05-service-journal.png) | **Captured.** Shows API requests, the SIGKILL, and systemd's restart entries. |
 
-The Ollama API was unreachable during capture, so screenshots 1 and 3 could not be taken. The current WSL service is an older deployment and had no current restart evidence; screenshots 4 and 5 have not been captured. Do not use mocked test output as live screenshots. Follow [the demo guide](docs/demo.md) for the matching endpoints and [the deployment guide](docs/deployment.md) for shell-specific commands.
+Replace screenshots 1 and 3 with new, unaltered captures from the real Ollama/API runtime. The Ollama API was unavailable for the earlier AI-history capture, so do not claim screenshot 3 is complete. Follow [the demo guide](docs/demo.md) for endpoint steps and [the deployment guide](docs/deployment.md) for shell-specific setup.
 
 ## Tests (Windows PowerShell)
 
@@ -130,36 +136,7 @@ Tests use a temporary SQLite database and mock the Ollama HTTP call; they do not
 
 ## Ubuntu/WSL systemd service
 
-Run every command in this section in **Ubuntu WSL bash**, not Windows PowerShell. Enter Ubuntu as shown above, then confirm the working directory before running service commands:
-
-```bash
-cd "$HOME/local-ai-api"
-pwd
-```
-
-The `pwd` output must be `/home/logesh/local-ai-api`. The Windows `.venv` must not be copied into WSL; the Linux venv is `.venv` under this directory. If this is a fresh setup, complete the WSL setup/copy commands above first.
-
-The unit targets the verified WSL user `logesh` and runs the Linux venv's Uvicorn executable. With Windows Ollama running and reachable from WSL, install or refresh the unit:
-
-```bash
-sudo install -o root -g root -m 0644 "$HOME/local-ai-api/deploy/local-ai-api.service" /etc/systemd/system/local-ai-api.service
-sudo systemd-analyze verify /etc/systemd/system/local-ai-api.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now local-ai-api
-systemctl status --no-pager --full local-ai-api
-journalctl -u local-ai-api --no-pager -n 50
-```
-
-This unit keeps source/home read-only, writes SQLite state under `/var/lib/local-ai-api`, restricts privileges, and sends service output to the journal. To check the configured restart policy after installation:
-
-```bash
-sudo systemctl kill -s SIGKILL local-ai-api
-sleep 5
-systemctl show local-ai-api -p ActiveState -p MainPID -p NRestarts
-systemctl status --no-pager --full local-ai-api
-```
-
-The unit is installed and enabled in the verified Ubuntu WSL instance. Live CRUD, `/docs`, and a real local-model request succeeded; the service restarted after SIGKILL, and database persistence across that restart was verified. See [deployment notes](docs/deployment.md) for the observed checks and security analysis.
+The included systemd unit's configuration, install/enable/status commands, restart check, and journal commands are documented in [service.md](service.md). For copying the project into WSL and other deployment options, see the [deployment guide](docs/deployment.md). The verified deployment observations are in the [environment report](docs/environment-report.md).
 
 ## Project documentation
 

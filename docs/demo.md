@@ -3,8 +3,8 @@
 ## Prepare
 
 1. Start Ollama and confirm the configured model is installed with `ollama list`.
-2. From the project directory, activate the virtual environment and run the API on `127.0.0.1:8000`.
-3. Open `http://127.0.0.1:8000/docs`.
+2. Start the systemd service using [service.md](../service.md), or run Uvicorn manually on `127.0.0.1:8001` from the project environment.
+3. Open `/docs` on the port used above (`8000` for systemd or `8001` for the manual run).
 
 ## Demonstrate records
 
@@ -26,16 +26,16 @@
 
 ## Wrap up
 
-Run the automated tests and show the SQLite file is local and ignored by Git. Systemd installation and restart demonstrations require the operator to run the privileged commands in [deployment.md](deployment.md).
+Run the automated tests and show the SQLite file is local and ignored by Git. Systemd installation and restart demonstrations require the operator to run the privileged commands in [service.md](../service.md).
 
 ## Student-guide evidence screenshots
 
-The README lists five required evidence images. They are not included until captured from genuine runtime output. Do not use test mocks or invented text as screenshots:
+The five evidence files are listed in the README. The current status is:
 
-1. `screenshots/01-model-list-and-response.png`: installed Ollama model tag and a real response.
-2. `screenshots/02-notes-crud.png`: health check and successful notes create/read/update/delete responses.
-3. `screenshots/03-ai-history.png`: a real `/ai/ask` response and the matching persisted `/ai/history` entry.
-4. `screenshots/04-service-restart.png`: enabled/active systemd status after SIGKILL, including the replacement PID and restart count.
-5. `screenshots/05-service-journal.png`: journal entries for requests, kill, and automatic restart.
+1. `screenshots/01-model-list-and-response.png` exists but is **awaiting user replacement**: it currently shows service status/history, not `ollama list` and a real `ollama run` response.
+2. `screenshots/02-notes-crud.png` shows a real Swagger `POST /notes` response with HTTP 201.
+3. `screenshots/03-ai-history.png` exists but is **awaiting user replacement**: it lacks the matching persisted `/ai/history` entry and the displayed answer does not demonstrate a useful response to the question.
+4. `screenshots/04-service-restart.png` shows the active/enabled unit after SIGKILL with a changed PID and increased restart count.
+5. `screenshots/05-service-journal.png` shows API requests, SIGKILL, and the automatic restart in the journal.
 
-Capture evidence only from actual outputs. In particular, a successful `/ai/ask` screenshot must contain a live model response; the API may be unavailable if Ollama is not running.
+Do not use test mocks or invented text as screenshots. Capture replacements only from actual Ollama/API output; a successful `/ai/ask` screenshot must contain a real model response and the matching history entry.

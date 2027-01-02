@@ -32,7 +32,7 @@ mkdir -p "$DEST"
 for entry in app tests docs deploy; do
   if [ ! -e "$DEST/$entry" ]; then cp -r "$SOURCE/$entry" "$DEST/"; fi
 done
-for entry in requirements.txt README.md .env.example .gitignore; do
+for entry in README.md service.md .env.example .gitignore; do
   if [ ! -e "$DEST/$entry" ]; then cp "$SOURCE/$entry" "$DEST/"; fi
 done
 cd "$HOME/local-ai-api"
@@ -50,7 +50,7 @@ cd "$HOME/local-ai-api"
 pwd
 if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install fastapi 'uvicorn[standard]' sqlalchemy pydantic httpx python-dotenv pytest
 test -e .env || cp .env.example .env
 python -m pytest -q
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
@@ -71,31 +71,7 @@ pwd
 
 Confirm the output is `/home/logesh/local-ai-api`. The unit is configured for user `logesh`, the Linux venv at `.venv/bin/uvicorn`, and `app.main:app`.
 
-Install/refresh the unit with safe ownership and permissions, then enable and start it:
-
-```bash
-sudo install -o root -g root -m 0644 "$HOME/local-ai-api/deploy/local-ai-api.service" /etc/systemd/system/local-ai-api.service
-sudo systemd-analyze verify /etc/systemd/system/local-ai-api.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now local-ai-api.service
-systemctl status --no-pager --full local-ai-api.service
-journalctl -u local-ai-api.service --no-pager -n 50
-```
-
-The service binds to `127.0.0.1:8000`, explicitly logs to the journal, and sends SQLite data to `/var/lib/local-ai-api/local_ai_api.db`. Systemd creates that state directory with mode `0700`; `UMask=0077` protects new files. The unit enables filesystem and privilege hardening while leaving network access available for Ollama.
-
-To exercise the configured failure-restart policy, run this **in Ubuntu WSL bash**:
-
-```bash
-sudo systemctl kill -s SIGKILL local-ai-api.service
-sleep 5
-systemctl is-active local-ai-api.service
-systemctl show local-ai-api.service -p MainPID -p NRestarts
-systemctl status --no-pager --full local-ai-api.service
-journalctl -u local-ai-api.service --no-pager -n 50
-```
-
-The verified run recovered from PID 643 to PID 774, with `NRestarts=1`; the record database remained available after the restart. A successful `/ai/ask` smoke test adds a normal AI-history row.
+The unit binds to `127.0.0.1:8000`, writes SQLite data to `/var/lib/local-ai-api/local_ai_api.db`, and uses journald. For installation, enablement, status, restart verification, logging, and unit configuration, follow the dedicated [systemd service guide](../service.md).
 
 ## Optional: native Windows PowerShell
 
@@ -104,7 +80,7 @@ Use this route only when you want to run the API directly with Windows Python, n
 ```powershell
 Set-Location 'E:\Python with AI mini project'
 if (-not (Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
-.\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+.\.venv\Scripts\python.exe -m pip install fastapi "uvicorn[standard]" sqlalchemy pydantic httpx python-dotenv pytest
 if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
@@ -120,6 +96,6 @@ Live `/docs` and CRUD checks passed, and `/ai/ask` returned an answer from `llam
 
 ### Later WSL setup and restart check
 
-The user reported that the first WSL attempt began in `/mnt/c/windows/system32`, which caused venv creation and relative file commands to target the wrong directory. The successful follow-up copied the workspace files to `~/local-ai-api`, created and activated that directory's `.venv`, and installed `requirements.txt` there. A read-only check independently confirmed the Linux venv executable and that `app.main` imports from the deployment directory.
+The user reported that the first WSL attempt began in `/mnt/c/windows/system32`, which caused venv creation and relative file commands to target the wrong directory. The successful follow-up copied the workspace files to `~/local-ai-api`, created and activated that directory's `.venv`, and installed the project dependencies there. A read-only check independently confirmed the Linux venv executable and that `app.main` imports from the deployment directory.
 
 The user then reported another SIGKILL restart, with the terminal showing `active`, `MainPID=1035`, and `NRestarts=2`. A read-only systemd/journal check independently observed the same active PID and restart count, with journal entries showing PID 774 killed and systemd starting the replacement process. No service configuration change was needed.

@@ -2,7 +2,7 @@
 
 ## `ModuleNotFoundError`
 
-Activate the project's virtual environment and install dependencies with `pip install -r requirements.txt`.
+Activate the project's virtual environment and install the documented dependencies with `python -m pip install fastapi 'uvicorn[standard]' sqlalchemy pydantic httpx python-dotenv pytest`. This repository does not currently include a `requirements.txt`.
 
 ## Port 8000 is already in use
 
